@@ -1018,8 +1018,9 @@ import {
   // How many tags are waiting to be printed for each plushie. Kept in settings so it syncs:
   // she can add tags from her phone as she finishes plushies and print them together later.
   const tagQueue = () => state.settings.tagQueue || {};
+  const BLANK_TAG = "__blank"; // print-list key for blank tags she fills in by hand at the booth
   const queued = (pid) => Math.max(0, Math.floor(+(tagQueue()[pid] || 0)));
-  const queueTotal = () => state.products.reduce((n, p) => n + (p.price ? queued(p.id) : 0), 0);
+  const queueTotal = () => state.products.reduce((n, p) => n + (p.price ? queued(p.id) : 0), queued(BLANK_TAG));
   const saveQueue = (changes) => api.saveSettings({ tagQueue: { ...tagQueue(), ...changes } });
 
   // ---------- Barcodes ----------
@@ -3078,6 +3079,14 @@ import {
   const setText = (el, v) => { (el.querySelector("tspan") || el).textContent = v; };
   function fillFront(svg, p) {
     const name = svg.querySelector("#name"), price = svg.querySelector("#price"), slot = svg.querySelector("#qr");
+    if (p.blank) {
+      // Blank tag for something made at the booth: a light line to write the name on and "$" with room for the price
+      const rule = (x1, x2, y) => { const l = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        Object.entries({ x1, x2, y1: y, y2: y, stroke: "#b8b8b8", "stroke-width": 0.6 }).forEach(([k, v]) => l.setAttribute(k, v)); svg.appendChild(l); };
+      if (name) { setText(name, ""); const y = (+name.getAttribute("y") || 75) + 3; rule(24, 120, y); }
+      if (price) { setText(price, "$"); const y = (+price.getAttribute("y") || 128) + 2, x = (+price.getAttribute("x") || 12) + 18; rule(x, Math.min(x + 52, 86), y); }
+      return;
+    }
     if (name) {
       // Long names shrink a little, then squeeze to fit the tag's width
       const n = p.name || "", size = +name.getAttribute("font-size") || 11, room = 120;
@@ -3159,6 +3168,7 @@ import {
     const products = state.products.slice().sort((a, b) => (a.name || "").localeCompare(b.name || ""));
     // Starts from the saved print list; changes here are saved back to it
     const qty = new Map(products.filter((p) => p.price).map((p) => [p.id, queued(p.id)]));
+    qty.set(BLANK_TAG, queued(BLANK_TAG));
     const total = () => [...qty.values()].reduce((n, v) => n + v, 0);
     openSheet(`
       <h3>Print tags</h3>
@@ -3168,7 +3178,13 @@ import {
         Print at 100% (“Actual size”). Try plain paper first to check the backs line up.</p>
       <div class="f"><span style="display:flex;justify-content:space-between;align-items:baseline;gap:12px">Print list
         <span style="display:flex;gap:14px"><button type="button" class="linkbtn" id="t-stock">Match stock</button><button type="button" class="linkbtn" id="t-clear">Clear list</button></span></span></div>
-      <div class="rows" id="t-list">${products.length ? products.map((p) => `
+      <div class="rows" id="t-list">
+        <div class="row" data-pid="${BLANK_TAG}">
+          <span class="swatch" style="--sw:#fff;border:1.5px dashed var(--line)"></span>
+          <div class="main"><div class="title">Blank tags</div><div class="sub">No name, price or code. Write them in for something made at the booth</div></div>
+          <div class="stepper"><button type="button" data-d="-1" aria-label="One fewer blank tag">−</button><span class="n num">${qty.get(BLANK_TAG) || 0}</span><button type="button" data-d="1" aria-label="One more blank tag">+</button></div>
+        </div>
+        ${products.length ? products.map((p) => `
         <div class="row" data-pid="${esc(p.id)}">
           ${avatar(p.photo, p.color)}
           <div class="main"><div class="title">${esc(p.name)}</div><div class="sub num">${p.price ? fmt(p.price) : "Set a default price to print tags"}${p.stock ? ` · ${p.stock} in stock` : ""}</div></div>
@@ -3194,7 +3210,7 @@ import {
       const $ = (s) => el.querySelector(s);
       let per = 20, view = "front", timer;
       const readOpts = () => { opts.dx = Number($("#t-dx").value) || 0; opts.dy = Number($("#t-dy").value) || 0; opts.flip = $("#t-flip").checked; };
-      const frontList = () => products.flatMap((p) => Array(qty.get(p.id) || 0).fill(p));
+      const frontList = () => [...products.flatMap((p) => Array(qty.get(p.id) || 0).fill(p)), ...Array(qty.get(BLANK_TAG) || 0).fill({ blank: true })];
       const sheets = () => Math.max(1, Math.ceil(total() / per));
       // Plushies without a code get the next PL- number, so their tags can be scanned
       const ensureCodes = async () => {
