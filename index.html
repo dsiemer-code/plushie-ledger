@@ -3080,10 +3080,10 @@ import {
   function fillFront(svg, p) {
     const name = svg.querySelector("#name"), price = svg.querySelector("#price"), slot = svg.querySelector("#qr");
     if (p.blank) {
-      // Blank tag for something made at the booth: a light line to write the name on and "$" with room for the price
+      // Blank tag for something made at the booth: no name, and "$" with a line to write the price on
       const rule = (x1, x2, y) => { const l = document.createElementNS("http://www.w3.org/2000/svg", "line");
         Object.entries({ x1, x2, y1: y, y2: y, stroke: "#b8b8b8", "stroke-width": 0.6 }).forEach(([k, v]) => l.setAttribute(k, v)); svg.appendChild(l); };
-      if (name) { setText(name, ""); const y = (+name.getAttribute("y") || 75) + 3; rule(24, 120, y); }
+      if (name) setText(name, "");
       if (price) { setText(price, "$"); const y = (+price.getAttribute("y") || 128) + 2, x = (+price.getAttribute("x") || 12) + 18; rule(x, Math.min(x + 52, 86), y); }
       return;
     }
