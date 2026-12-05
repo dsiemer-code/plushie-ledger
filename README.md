@@ -4,7 +4,7 @@ A small web app for tracking crocheted plushies: products and stock, sales, and 
 
 - **The app** is static files hosted free on GitHub Pages.
 - **The data** lives in a free Google Firebase project (Firestore database), tied to her sign-in. Her phone and computer see the same records.
-- **Offline:** the app keeps a copy on the device. Sales recorded with no signal (at a craft fair, say) are saved on the phone and sync once it's back online. She does need to be online the first time she signs in on a device.
+- **Offline:** the app keeps a copy on the device. Sales recorded with no signal (at a craft fair, say) are saved on the phone and sync once it's back online. She does need to be online the first time she signs in on a device. A service worker (`sw.js`) also keeps the app itself on the device (the page, Firebase's code, the scanner and QR libraries, fonts and the tag designs), so it opens on bad or no WiFi: the page tries the internet for 3 seconds, then opens the saved copy.
 
 Until `firebase-config.js` is filled in, the app runs in **demo mode** with sample data and saves nothing. That's a good way to try it first.
 

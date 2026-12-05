@@ -3653,6 +3653,13 @@ import {
 })();
 </script>
 <script>
+// Keep the app itself on the device (sw.js) so it opens on bad or no WiFi. Only on the real site:
+// local test copies skip it unless the address has ?sw=1.
+if ("serviceWorker" in navigator && (location.protocol === "https:" || /[?&]sw=1/.test(location.search))) {
+  navigator.serviceWorker.register("sw.js").catch(function () {});
+}
+</script>
+<script>
 // Auto-update: when she comes back to the app (and every 15 minutes while it's open), ask GitHub Pages
 // whether a newer copy of this page has been published. If so, reload, but only when nothing is in
 // progress: no popup or scanner open and no box being typed in. Otherwise it waits for the next check.
