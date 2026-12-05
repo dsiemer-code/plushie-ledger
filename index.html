@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Plushie Ledger</title>
 <meta name="theme-color" content="#7A4FA0">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -49,7 +49,7 @@
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; touch-action: manipulation; }
 body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.45; }
 [hidden] { display: none !important; }
 .head-right { display: flex; align-items: center; gap: 10px; }
@@ -239,6 +239,8 @@ h2.sect { font-family: var(--font-display); font-weight: 600; font-size: 1.05rem
 .pcard .top .main { flex: 1; min-width: 0; }
 .pcard .name { font-family: var(--font-display); font-weight: 600; font-size: 1.08rem; line-height: 1.2; overflow-wrap: anywhere; }
 .pcard .meta { font-size: .82rem; color: var(--muted); }
+.sell-r { display: flex; align-items: center; gap: 10px; }
+.pcard .bottom .label { white-space: nowrap; }
 .pcard .bottom { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 10px; border-top: 2px dashed var(--line); }
 .pcard a.pattern { display: inline-flex; align-items: baseline; gap: 6px; margin-top: 6px; font-weight: 600; font-size: .88rem; color: var(--accent); text-decoration: none; padding: 4px 10px; border-radius: 999px; background: var(--accent-soft); max-width: 100%; }
 .pcard a.pattern .host { font-weight: 500; font-size: .76rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
@@ -1728,6 +1730,9 @@ import {
 
   // ---------- Render ----------
   let showAllShows = false; // Overview's Sales by show: just the latest, or every show
+  // No zooming on iPhone/iPad (Safari ignores user-scalable=no, so stop the pinch gesture itself; CSS stops double-tap zoom)
+  document.addEventListener("gesturestart", (e) => e.preventDefault(), { passive: false });
+  document.addEventListener("gesturechange", (e) => e.preventDefault(), { passive: false });
   const WIDE = matchMedia("(min-width: 1200px)");
   WIDE.addEventListener("change", () => { if (state.tab === "overview") render(); });
   function render() {
@@ -1965,6 +1970,7 @@ import {
             ${state.readOnly ? `<div class="title">${esc(p.name)}</div>` : `<button class="title linkish" type="button" data-edit="${esc(p.id)}">${esc(p.name)}</button>`}
             <div class="sub num">${priceChip(issues.get(p.id))}${fmt(p.price)} · ${u} sold${stock <= 0 ? ' · <span class="chip low">Sold out</span>' : stock === 1 ? ' · <span class="chip low">Last one</span>' : ""}</div>
           </div>
+          ${state.readOnly ? "" : `<button class="btn small" type="button" data-sell="${esc(p.id)}" aria-label="Sell ${esc(p.name)}">Sell</button>`}
           ${stepper(p)}
         </div>`;
       }).join("")}</div>
@@ -2002,7 +2008,7 @@ import {
             <div>
               ${p.example ? '<span class="chip ex">Example</span> ' : ""}${priceChip(issues.get(p.id))}${stock <= 1 ? `<span class="chip low">${stock ? "Last one" : "Sold out"}</span> ` : ""}<span class="label num">${s.units} sold</span>
             </div>
-            ${stepper(p)}
+            <div class="sell-r">${state.readOnly ? "" : `<button class="btn small" type="button" data-sell="${esc(p.id)}" aria-label="Sell ${esc(p.name)}">Sell</button>`}${stepper(p)}</div>
           </div>
         </article>`;
       }).join("")}</div>` : empty}
@@ -2763,7 +2769,7 @@ import {
 
   // A sale can hold several plushies. Each plushie is stored as its own sales line (so stock, best sellers
   // and per-show totals work per plushie); lines bought together share an orderId.
-  function saleSheet(orig) {
+  function saleSheet(orig, { productId: startWith = "" } = {}) {
     const isNew = !orig || !orig.length;
     const first = isNew ? null : orig[0];
     const imported = !isNew && orig.some((x) => x.imported);
@@ -2780,7 +2786,8 @@ import {
     }
     // With no plushies set up yet, a line opens ready to type a new one
     const blankLine = () => ({ productId: products.length ? "" : "__new", qty: 1, price: "", newName: "" });
-    const lines = isNew ? [blankLine()]
+    const startP = isNew && startWith ? productById(startWith) : null;
+    const lines = isNew ? [startP ? { productId: startP.id, qty: 1, price: startP.price || startP.price === 0 ? startP.price : "", newName: "" } : blankLine()]
       : orig.map((x) => ({ docId: x.id, productId: x.productId, productName: x.productName, color: x.color, unitCost: x.unitCost, qty: x.qty || 1, price: x.unitPrice ?? "", newName: "" }));
 
     const evOpt = (ev) => `<option value="${esc(ev.id)}" ${ev.id === head.eventId ? "selected" : ""}>${esc(ev.name)} · ${esc(evDates(ev))}</option>`;
@@ -3568,6 +3575,7 @@ import {
     const pok = t.closest("[data-price-ok]");
     if (pok) { const p = productById(pok.dataset.priceOk); if (p) { api.patchProduct(p.id, { priceOk: +p.price || 0 }); toast(`OK, ${p.name} stays at ${fmt(p.price)}`, "ok"); } return; }
     const zm = t.closest("[data-zoom]"); if (zm) { const p = productById(zm.dataset.zoom); if (p && p.photo) showPhoto(p); return; }
+    const sell = t.closest("[data-sell]"); if (sell) return saleSheet(null, { productId: sell.dataset.sell });
     const ed = t.closest("[data-edit]"); if (ed) return productSheet(productById(ed.dataset.edit));
     const iv = t.closest("[data-inv-view]"); if (iv) { inv.view = iv.dataset.invView; saveInv(); render(); return; }
     const ifl = t.closest("[data-inv-filter]"); if (ifl) { inv.filter = ifl.dataset.invFilter; saveInv(); render(); return; }
