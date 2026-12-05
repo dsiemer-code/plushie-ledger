@@ -276,6 +276,7 @@ label.f { display: grid; gap: 4px; font-size: .85rem; font-weight: 600; color: v
 }
 
 /* Sheet */
+.sheet, .picker-list, .overlay, .picker-ov { overscroll-behavior: contain; }
 .overlay { position: fixed; inset: 0; z-index: 20; background: rgba(20,14,26,.45); display: flex; align-items: flex-end; justify-content: center; }
 @media (min-width: 640px) { .overlay { align-items: center; } }
 .sheet { background: var(--surface); width: 100%; max-width: 520px; max-height: 92%; overflow: auto; overflow-x: hidden;
@@ -3670,6 +3671,33 @@ import {
   document.addEventListener("focusout", function () { setTimeout(fit, 400); });
   vv.addEventListener("scroll", fit);
   document.addEventListener("focusin", function (e) { if (typing.test(e.target.tagName) && inPopup(e.target)) setTimeout(function () { fit(); reveal(); }, 350); });
+})();
+</script>
+<script>
+// While a popup is open, hold the page behind it still. On iPhone a swipe on a popup could otherwise scroll
+// the list underneath (e.g. Products instead of the Edit popup). The page is pinned where it was and put back
+// exactly there when the last popup closes; a scroll the app asks for meanwhile (like "back to the top")
+// is applied when it's let go.
+(function () {
+  var OPEN = "#sheet-root > *, body > .lightbox, body > .cropper, body > .scanner";
+  var b = document.body, lockedAt = null, realScrollTo = window.scrollTo.bind(window);
+  window.scrollTo = function (x, y) {
+    if (lockedAt === null) return realScrollTo.apply(window, arguments);
+    lockedAt = typeof x === "object" && x ? (x.top != null ? x.top : lockedAt) : (y != null ? y : lockedAt);
+  };
+  function sync() {
+    var open = !!document.querySelector(OPEN);
+    if (open && lockedAt === null) {
+      lockedAt = window.scrollY;
+      b.style.position = "fixed"; b.style.top = -lockedAt + "px"; b.style.left = "0"; b.style.right = "0";
+    } else if (!open && lockedAt !== null) {
+      var y = lockedAt; lockedAt = null;
+      b.style.position = b.style.top = b.style.left = b.style.right = "";
+      realScrollTo(0, y);
+    }
+  }
+  new MutationObserver(sync).observe(b, { childList: true });
+  var sr = document.getElementById("sheet-root"); if (sr) new MutationObserver(sync).observe(sr, { childList: true });
 })();
 </script>
 <script>
