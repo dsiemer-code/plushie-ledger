@@ -213,7 +213,8 @@ h2.sect { font-family: var(--font-display); font-weight: 600; font-size: 1.05rem
 .toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
 .toolbar .search { flex: 1 1 200px; }
 /* Inventory controls (Products tab) */
-.inv-bar { display: grid; grid-template-columns: auto 1fr; gap: 10px 12px; align-items: center; margin-top: 12px; }
+.inv-bar { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px 12px; align-items: center; margin-top: 12px; }
+.inv-bar > * { min-width: 0; }
 .inv-bar .inv-filters { order: 3; grid-column: 1 / -1; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -2px; padding: 0 2px; }
 .inv-bar .inv-filters::-webkit-scrollbar { display: none; }
 .inv-bar .inv-filters button { flex: none; }
@@ -227,7 +228,8 @@ h2.sect { font-family: var(--font-display); font-weight: 600; font-size: 1.05rem
 .inv-filters button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
 .inv-filters button[aria-pressed="true"] .num { color: var(--accent); }
 .inv-sort { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: .85rem; font-weight: 600; justify-self: end; margin-left: auto; }
-.inv-sort select { width: auto; padding: 6px 10px; }
+.inv-sort select { width: auto; padding: 6px 10px; min-width: 0; max-width: 100%; }
+@media (max-width: 360px) { .inv-sort > span { display: none; } }
 .inv-list .row:first-child { border-top: 0; }
 .inv-list .thumb, .inv-list .swatch { width: 40px; height: 40px; }
 .inv-list .thumb { border-radius: 8px; }
@@ -276,7 +278,7 @@ label.f { display: grid; gap: 4px; font-size: .85rem; font-weight: 600; color: v
 /* Sheet */
 .overlay { position: fixed; inset: 0; z-index: 20; background: rgba(20,14,26,.45); display: flex; align-items: flex-end; justify-content: center; }
 @media (min-width: 640px) { .overlay { align-items: center; } }
-.sheet { background: var(--surface); width: 100%; max-width: 520px; max-height: 92%; overflow: auto;
+.sheet { background: var(--surface); width: 100%; max-width: 520px; max-height: 92%; overflow: auto; overflow-x: hidden;
   border-radius: 20px 20px 0 0; padding: 18px max(16px, env(safe-area-inset-right, 0px)) calc(18px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
 @media (min-width: 640px) { .sheet { border-radius: 20px; } }
 /* Big sheets nearly fill the screen, leaving little backdrop to tap by accident */
@@ -402,7 +404,7 @@ label.f { display: grid; gap: 4px; font-size: .85rem; font-weight: 600; color: v
 .venmo-body .hint { color: var(--muted); font-size: .85rem; max-width: 30em; }
 
 /* Sale lines (one per plushie) */
-.line { border: 1px solid var(--line); border-radius: 12px; padding: 10px; display: grid; gap: 8px; margin-bottom: 8px; }
+.line { border: 1px solid var(--line); border-radius: 12px; padding: 10px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-bottom: 8px; }
 .line-top { display: flex; gap: 8px; align-items: center; }
 .line-top select { flex: 1; min-width: 0; }
 /* Plushie picker: a button showing the chosen plushie's photo, opening a searchable list with photos */
@@ -418,7 +420,7 @@ label.f { display: grid; gap: 4px; font-size: .85rem; font-weight: 600; color: v
 .l-pick .ev-badge b { font-size: .95rem; }
 .pick-group { margin: 12px 8px 4px; font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
 .l-pick.filter-pick.empty { color: var(--ink); }
-.l-pick .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.l-pick .nm { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.25; }
 .l-pick .nm small { font-weight: 500; color: var(--muted); font-size: .85em; }
 .l-pick .thumb { border-radius: 8px; width: 36px; height: 36px; }
 .l-pick::after { content: ""; flex: none; width: 8px; height: 8px; margin: 0 4px 4px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); }
