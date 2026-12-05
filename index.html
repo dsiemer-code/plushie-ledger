@@ -474,6 +474,7 @@ label.f { display: grid; gap: 4px; font-size: .85rem; font-weight: 600; color: v
 .monthgroup h4 { margin: 0; display: flex; justify-content: space-between; gap: 8px; font-size: .95rem; padding-block: 4px 6px; }
 .monthgroup + .monthgroup { margin-top: 14px; }
 .show-more { width: 100%; margin-top: 10px; }
+.best-pick { max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Big screens: use the width. Sales in each month sit in two columns, the year panels side by side */
 .ov-cols { display: grid; gap: 16px; grid-template-columns: 1fr 1fr; align-items: start; }
 .ov-col { display: grid; gap: 16px; min-width: 0; }
@@ -1560,9 +1561,10 @@ import {
     return null;
   }
   const priceChip = (iss) => (iss ? `<span class="chip warn">${iss.none ? "No price" : "Check price"}</span> ` : "");
-  function soldByProduct() {
+  function soldByProduct(eventId = "") {
     const m = new Map();
     for (const s of state.sales) {
+      if (eventId && s.eventId !== eventId) continue;
       const k = s.productId || s.productName;
       const cur = m.get(k) || { name: s.productName, units: 0, revenue: 0, color: s.color };
       cur.units += s.qty || 0; cur.revenue += s.total || 0;
@@ -1729,6 +1731,7 @@ import {
   const hasExamples = () => state.products.some((p) => p.example) || state.sales.some((s) => s.example) || state.events.some((x) => x.example);
 
   // ---------- Render ----------
+  let bestEvent = ""; // Overview's Best sellers: "" for every show, or one show's id
   let showAllShows = false; // Overview's Sales by show: just the latest, or every show
   // No zooming on iPhone/iPad (Safari ignores user-scalable=no, so stop the pinch gesture itself; CSS stops double-tap zoom)
   document.addEventListener("gesturestart", (e) => e.preventDefault(), { passive: false });
@@ -1820,15 +1823,19 @@ import {
       </section>`;
 
     // best sellers
-    const top = [...soldByProduct().values()].sort((a, b) => b.units - a.units || b.revenue - a.revenue).slice(0, 15);
+    // Best sellers overall, or at one show she picks
+    const bestEv = bestEvent ? eventById(bestEvent) : null;
+    if (bestEvent && !bestEv) bestEvent = "";
+    const top = [...soldByProduct(bestEvent).values()].sort((a, b) => b.units - a.units || b.revenue - a.revenue).slice(0, 15);
     const best = `
       <section class="panel">
-        <h2>Best sellers</h2>
+        <div class="month-head"><h2>Best sellers</h2><button type="button" class="btn ghost small best-pick" data-act="best-show" aria-haspopup="dialog" aria-label="Choose which show's best sellers to see">${bestEv ? esc(bestEv.name) : "All shows"} <span aria-hidden="true">▾</span></button></div>
+        ${bestEv ? `<div class="sub" style="font-size:.82rem;color:var(--muted);margin:-4px 0 6px">At ${esc(bestEv.name)} · ${esc(evDates(bestEv))}</div>` : ""}
         <div class="rows">
           ${top.length ? top.map((p) => `
             <div class="row">${avatar(p.photo, p.color)}
               <div class="main"><div class="title">${esc(p.name)}</div><div class="sub num">${fmt(p.revenue)} total</div></div>
-              <div class="amt num">${p.units} sold</div></div>`).join("") : `<div class="empty">No sales yet.</div>`}
+              <div class="amt num">${p.units} sold</div></div>`).join("") : `<div class="empty">${bestEv ? "No sales at this show yet." : "No sales yet."}</div>`}
         </div>
       </section>`;
 
@@ -2305,12 +2312,12 @@ import {
     return `<span class="ev-badge" aria-hidden="true"><span>${esc(mon)}</span><b>${d || ""}</b></span>`;
   };
   // Searchable list of events with dates and totals, for filtering sales. onPick(id) gets an event id or "" (all).
-  function pickEvent(currentId, onPick) {
+  function pickEvent(currentId, onPick, { title = "Show sales at", allLabel = "All events", allMeta = "Show every sale" } = {}) {
     const by = eventsInPickOrder();
     const ov = document.createElement("div");
     ov.className = "picker-ov";
-    ov.innerHTML = `<div class="picker" role="dialog" aria-modal="true" aria-label="Show sales at">
-      <div class="picker-head"><h3>Show sales at</h3><button type="button" class="btn ghost small" data-close>Close</button></div>
+    ov.innerHTML = `<div class="picker" role="dialog" aria-modal="true" aria-label="${esc(title)}">
+      <div class="picker-head"><h3>${esc(title)}</h3><button type="button" class="btn ghost small" data-close>Close</button></div>
       <div class="picker-search"><input type="search" placeholder="Search ${state.events.length} event${state.events.length === 1 ? "" : "s"}" aria-label="Search events" autocomplete="off"></div>
       <div class="picker-list"></div>
     </div>`;
@@ -2328,7 +2335,7 @@ import {
       const group = (label, arr) => { const h = arr.filter(hit); return h.length ? `<h4 class="pick-group">${label}</h4>` + h.map(row).join("") : ""; };
       const body = group("Today", by.now) + group("Coming up", by.upcoming) + group("Past", by.past);
       list.innerHTML = (t ? "" : `<button type="button" class="pick-row pick-new" data-id="" aria-selected="${!currentId}"><span class="pick-plus" aria-hidden="true">★</span>
-          <span class="nm">All events<span class="meta">Show every sale</span></span></button>`)
+          <span class="nm">${esc(allLabel)}<span class="meta">${esc(allMeta)}</span></span></button>`)
         + (body || `<p class="pick-none">No event matches “${esc(q.value.trim())}”.</p>`);
     };
     draw();
@@ -3546,6 +3553,8 @@ import {
       return;
     }
     if (t.closest("[data-act='filter-event-pick']")) return pickEvent(state.filterEvent, (id) => { state.filterEvent = id; render(); window.scrollTo(0, 0); });
+    if (t.closest("[data-act='best-show']")) return pickEvent(bestEvent, (id) => { bestEvent = id; render(); },
+      { title: "Best sellers at", allLabel: "All shows", allMeta: "Best sellers across every show" });
     if (t.closest("[data-act='filter-product-pick']")) {
       const products = state.products.slice().sort((a, b) => (a.name || "").localeCompare(b.name || ""));
       return pickProduct(products, state.filterProduct, (id) => { state.filterProduct = id; render(); window.scrollTo(0, 0); }, { filter: true });
