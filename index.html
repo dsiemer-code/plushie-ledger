@@ -265,7 +265,11 @@ h2.sect { font-family: var(--font-display); font-weight: 600; font-size: 1.05rem
 input, select, textarea { width: 100%; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; min-width: 0; }
 textarea { resize: vertical; min-height: 60px; }
 label.f { display: grid; gap: 4px; font-size: .85rem; font-weight: 600; color: var(--muted); min-width: 0; }
-.fgrid { display: grid; gap: 12px; grid-template-columns: 1fr 1fr; }
+.fgrid { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.fgrid > * { min-width: 0; }
+/* iPhone date boxes keep their own built-in width and spill out of half-width columns; make them size like the other boxes */
+input[type="date"] { -webkit-appearance: none; appearance: none; display: block; min-height: 44px; max-width: 100%; text-align: left; }
+input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
 .fgrid .full { grid-column: 1 / -1; }
 
 .fab {
@@ -366,7 +370,7 @@ header, .fab, .toast, body::before { translate: 0 var(--vv-shift, 0px); }
   padding: calc(56px + env(safe-area-inset-top, 0px)) 16px calc(24px + env(safe-area-inset-bottom, 0px)); cursor: zoom-out; }
 .lightbox img { max-width: 100%; max-height: calc(100% - 48px); object-fit: contain; border-radius: 14px; background: #fff; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
 .lb-cap { color: #fff; font-weight: 600; text-align: center; }
-.lb-close { position: absolute; top: calc(12px + env(safe-area-inset-top, 0px)); right: 16px; background: rgba(255,255,255,.92); }
+.lb-close { position: absolute; top: calc(12px + env(safe-area-inset-top, 0px)); right: 16px; background: rgba(255,255,255,.92); color: #5B3A7A; border-color: transparent; }
 @media (prefers-reduced-motion: no-preference) { .lightbox { animation: lbfade .15s ease-out; } @keyframes lbfade { from { opacity: 0; } } }
 /* Crop screen for a new photo (same as the pottery tracker) */
 .cropper { position: fixed; inset: 0; z-index: 55; background: #120D0A; color: #fff; display: flex; flex-direction: column;
@@ -458,7 +462,7 @@ header, .fab, .toast, body::before { translate: 0 var(--vv-shift, 0px); }
 .ev-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .ev-loading { width: 100%; height: 100%; display: grid; place-items: center; color: var(--muted); font-size: .8rem; }
 .ev-photo-acts { position: absolute; top: 6px; right: 6px; display: flex; gap: 6px; }
-.ev-photo-acts button { width: 34px; height: 34px; border-radius: 50%; border: 0; background: rgba(255,255,255,.92); color: var(--ink); font-size: 1.05rem; font-weight: 700; box-shadow: 0 1px 4px rgba(0,0,0,.25); }
+.ev-photo-acts button { width: 34px; height: 34px; border-radius: 50%; border: 0; background: rgba(255,255,255,.92); color: #2A2233; font-size: 1.05rem; font-weight: 700; box-shadow: 0 1px 4px rgba(0,0,0,.25); }
 .ev-add { aspect-ratio: 1; border: 2px dashed var(--line); border-radius: 12px; background: none; color: var(--accent); font-weight: 600; display: grid; place-content: center; gap: 4px; padding: 8px; text-align: center; }
 .ev-add span { font-size: 1.6rem; line-height: 1; }
 .ev-photo-note { grid-column: 1 / -1; font-size: .8rem; color: var(--muted); font-weight: 500; }
